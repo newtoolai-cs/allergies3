@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Allergy Test — Green</title>
+<style>
+  :root {
+    --bg-1: #021510;
+    --bg-2: #063626;
+    --bg-3: #0a5239;
+    --accent: #4ade80;
+    --accent-2: #22c55e;
+    --accent-3: #86efac;
+    --text: #dcfce7;
+    --text-dim: #86d4a5;
+    --card: rgba(10, 40, 25, 0.55);
+    --border: rgba(74, 222, 128, 0.35);
+    --glow: rgba(74, 222, 128, 0.6);
+    --particle-rgb: 134, 239, 172;
+    --line-rgb: 74, 222, 128;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; overflow-x: hidden; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg-1);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    position: relative;
+  }
+  .bg-anim {
+    position: fixed; inset: 0; z-index: -2;
+    background:
+      radial-gradient(ellipse at 20% 10%, var(--bg-3) 0%, transparent 50%),
+      radial-gradient(ellipse at 80% 90%, var(--bg-2) 0%, transparent 50%),
+      radial-gradient(ellipse at 50% 50%, rgba(74, 222, 128, 0.1) 0%, transparent 40%),
+      var(--bg-1);
+    animation: bgShift 15s ease-in-out infinite alternate;
+  }
+  @keyframes bgShift { 0% { filter: hue-rotate(0deg); } 100% { filter: hue-rotate(15deg) brightness(1.1); } }
+  .orb { position: fixed; border-radius: 50%; filter: blur(60px); opacity: 0.4; z-index: -1; pointer-events: none; }
+  .orb.o1 { width: 300px; height: 300px; background: var(--accent); top: -100px; left: -100px; animation: float1 20s ease-in-out infinite; }
+  .orb.o2 { width: 400px; height: 400px; background: var(--accent-2); bottom: -150px; right: -150px; animation: float2 25s ease-in-out infinite; }
+  .orb.o3 { width: 250px; height: 250px; background: var(--accent-3); top: 50%; left: 70%; animation: float3 18s ease-in-out infinite; }
+  @keyframes float1 { 0%,100% { transform: translate(0,0); } 50% { transform: translate(100px, 150px); } }
+  @keyframes float2 { 0%,100% { transform: translate(0,0); } 50% { transform: translate(-120px, -100px); } }
+  @keyframes float3 { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(-80px, 80px) scale(1.2); } }
+  #bg-particles { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+
+  .container {
+    width: 100%; max-width: 440px;
+    background: var(--card);
+    backdrop-filter: blur(24px) saturate(180%);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    border: 1px solid var(--border);
+    border-radius: 28px;
+    padding: 44px 32px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5), inset 0 0 0 1px rgba(255,255,255,0.05), 0 0 80px rgba(74,222,128,0.15);
+    position: relative; z-index: 1;
+  }
+  .screen { display: none; text-align: center; }
+  .screen.active { display: block; animation: slideUp 0.5s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  @keyframes slideUp { from { opacity: 0; transform: translateY(20px) scale(0.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+
+  .emoji-hero { font-size: 72px; margin-bottom: 12px; display: inline-block; animation: bob 3s ease-in-out infinite; filter: drop-shadow(0 8px 20px var(--glow)); }
+  @keyframes bob { 0%,100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-8px) rotate(3deg); } }
+
+  h1 {
+    font-size: 30px; margin-bottom: 8px; font-weight: 800;
+    background: linear-gradient(135deg, var(--text), var(--accent));
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+    letter-spacing: -0.5px;
+  }
+  .subtitle { color: var(--text-dim); margin-bottom: 30px; font-size: 14px; }
+  .disclaimer { font-size: 11px; color: var(--text-dim); opacity: 0.7; margin-top: 22px; font-style: italic; }
+
+  .field { margin-bottom: 18px; text-align: left; position: relative; }
+  label { display: block; font-size: 12px; color: var(--text-dim); margin-bottom: 8px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.8px; }
+  input, select {
+    width: 100%; padding: 15px 18px;
+    background: rgba(0,0,0,0.3); border: 1px solid var(--border);
+    border-radius: 14px; color: var(--text); font-size: 15px;
+    transition: all 0.25s; font-family: inherit;
+  }
+  input:focus, select:focus { outline: none; border-color: var(--accent); background: rgba(0,0,0,0.5); box-shadow: 0 0 0 4px rgba(74,222,128,0.15); }
+  select { cursor: pointer; }
+
+  .btn {
+    position: relative; width: 100%; padding: 17px;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: #04200f; border: none; border-radius: 14px;
+    font-size: 16px; font-weight: 800; cursor: pointer; margin-top: 10px;
+    transition: all 0.2s; font-family: inherit; letter-spacing: 0.5px;
+    overflow: hidden; text-transform: uppercase;
+  }
+  .btn::before {
+    content: ''; position: absolute; top: 0; left: -100%; width: 100%; height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+    transition: left 0.6s;
+  }
+  .btn:hover { transform: translateY(-3px); box-shadow: 0 15px 40px var(--glow); }
+  .btn:hover::before { left: 100%; }
+  .btn:active { transform: translateY(-1px); }
+
+  .fp-wrapper { position: relative; margin: 30px auto; width: 240px; height: 240px; }
+  .fingerprint-area {
+    position: absolute; inset: 20px; cursor: pointer; user-select: none;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(74,222,128,0.15), transparent 70%);
+    transition: transform 0.2s; overflow: hidden;
+  }
+  .fingerprint-area:hover { transform: scale(1.03); }
+  .fingerprint-area:active { transform: scale(0.97); }
+  .fp-icon { font-size: 120px; transition: all 0.3s; filter: drop-shadow(0 0 20px var(--glow)); pointer-events: none; }
+  .fp-wrapper.scanning .fp-icon { animation: scanPulse 0.8s ease-in-out infinite; }
+  @keyframes scanPulse {
+    0%,100% { transform: scale(1); filter: drop-shadow(0 0 20px var(--glow)); }
+    50% { transform: scale(1.08); filter: drop-shadow(0 0 40px var(--accent)); }
+  }
+  .ring { position: absolute; inset: 0; border-radius: 50%; border: 2px solid transparent; pointer-events: none; }
+  .ring.r1 { border-top-color: var(--accent); border-right-color: var(--accent); opacity: 0; transition: opacity 0.3s; }
+  .ring.r2 { border-bottom-color: var(--accent-3); border-left-color: var(--accent-3); opacity: 0; transition: opacity 0.3s; inset: 8px; }
+  .fp-wrapper.scanning .ring.r1 { opacity: 1; animation: spin 2s linear infinite; }
+  .fp-wrapper.scanning .ring.r2 { opacity: 1; animation: spin 1.4s linear infinite reverse; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .scan-line {
+    position: absolute; left: 20px; right: 20px; height: 3px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    border-radius: 3px; box-shadow: 0 0 20px var(--accent), 0 0 40px var(--accent);
+    opacity: 0; top: 50%; pointer-events: none;
+  }
+  .fp-wrapper.scanning .scan-line { opacity: 1; animation: scanSweep 1.5s ease-in-out infinite; }
+  @keyframes scanSweep { 0%,100% { transform: translateY(-80px); } 50% { transform: translateY(80px); } }
+
+  .progress-text { font-size: 42px; font-weight: 800; color: var(--accent); margin: 16px 0 8px; font-variant-numeric: tabular-nums; text-shadow: 0 0 20px var(--glow); }
+  .progress-bar { width: 100%; height: 6px; background: rgba(0,0,0,0.4); border-radius: 3px; overflow: hidden; margin-top: 10px; border: 1px solid var(--border); }
+  .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent-2), var(--accent), var(--accent-3)); box-shadow: 0 0 10px var(--accent); transition: width 0.12s; border-radius: 3px; }
+  .status-msg { color: var(--text-dim); font-size: 13px; margin-top: 14px; min-height: 18px; font-style: italic; transition: opacity 0.2s; }
+
+  .result-emoji { font-size: 90px; margin-bottom: 10px; animation: resultPop 0.6s cubic-bezier(0.2, 1.6, 0.4, 1); }
+  @keyframes resultPop { 0% { transform: scale(0) rotate(-180deg); opacity: 0; } 100% { transform: scale(1) rotate(0); opacity: 1; } }
+  .allergen-card {
+    margin: 22px 0 10px; padding: 28px 20px;
+    background: linear-gradient(135deg, rgba(74,222,128,0.15), rgba(34,197,94,0.05));
+    border-radius: 18px; border: 1px solid var(--border);
+    position: relative; overflow: hidden;
+  }
+  .allergen-card::before { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 50% 0%, rgba(74,222,128,0.2), transparent 60%); pointer-events: none; }
+  .allergen-icon { font-size: 48px; margin-bottom: 8px; display: block; position: relative; }
+  .allergen-name { font-size: 30px; font-weight: 800; color: var(--accent); letter-spacing: -0.5px; text-shadow: 0 0 30px var(--glow); position: relative; }
+  .severity {
+    display: inline-flex; align-items: center; gap: 6px; margin-top: 12px;
+    padding: 6px 12px; background: rgba(0,0,0,0.3); border-radius: 999px;
+    font-size: 12px; color: var(--text-dim); border: 1px solid var(--border); position: relative;
+  }
+  .severity-dots { display: inline-flex; gap: 3px; }
+  .sev-dot { width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,0.2); }
+  .sev-dot.on { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+
+  .result-actions { display: flex; gap: 10px; margin-top: 20px; }
+  .btn-ghost {
+    flex: 1; padding: 13px; background: transparent;
+    border: 1px solid var(--border); color: var(--text);
+    border-radius: 12px; cursor: pointer; font-family: inherit;
+    font-size: 14px; font-weight: 600; transition: all 0.2s;
+  }
+  .btn-ghost:hover { background: rgba(74,222,128,0.1); border-color: var(--accent); transform: translateY(-2px); }
+
+  #confetti-canvas { position: fixed; inset: 0; pointer-events: none; z-index: 999; }
+
+  .ripple { position: absolute; border-radius: 50%; background: var(--accent); pointer-events: none; animation: rippleOut 0.8s ease-out forwards; }
+  @keyframes rippleOut { from { transform: scale(0); opacity: 0.6; } to { transform: scale(4); opacity: 0; } }
+  @keyframes shake { 0%,100% { transform: translateX(0); } 20%,60% { transform: translateX(-8px); } 40%,80% { transform: translateX(8px); } }
+  .shake { animation: shake 0.4s; }
+</style>
+</head>
+<body>
+
+<div class="bg-anim"></div>
+<div class="orb o1"></div>
+<div class="orb o2"></div>
+<div class="orb o3"></div>
+<canvas id="bg-particles"></canvas>
+
+<div class="container">
+
+  <div id="screen-form" class="screen active">
+    <div class="emoji-hero">🧪</div>
+    <h1>Allergy Test</h1>
+    <p class="subtitle">Enter your details to start.</p>
+    <div class="field">
+      <label for="name">Name</label>
+      <input type="text" id="name" placeholder="Your name" autocomplete="off">
+    </div>
+    <div class="field">
+      <label for="age">Age</label>
+      <select id="age">
+        <option value="">Choose your age</option>
+        <option>Under 12</option><option>12–17</option><option>18–24</option>
+        <option>25–34</option><option>35–44</option><option>45–54</option>
+        <option>55–64</option><option>65+</option>
+      </select>
+    </div>
+    <button class="btn" onclick="goScan()">Start</button>
+    <p class="disclaimer">For entertainment only — not a real medical test.</p>
+  </div>
+
+  <div id="screen-scan" class="screen">
+    <h1>Tap to scan</h1>
+    <p class="subtitle" id="greeting">Place your finger on the sensor</p>
+    <div class="fp-wrapper" id="fpw">
+      <div class="ring r1"></div>
+      <div class="ring r2"></div>
+      <div class="scan-line"></div>
+      <div class="fingerprint-area" id="fp">
+        <span class="fp-icon">👆</span>
+      </div>
+    </div>
+    <div class="progress-text" id="progress">0%</div>
+    <div class="progress-bar"><div class="progress-fill" id="progFill"></div></div>
+    <p class="status-msg" id="statusMsg">Awaiting input...</p>
+  </div>
+
+  <div id="screen-result" class="screen">
+    <div class="result-emoji">🔬</div>
+    <h1>Diagnosis Complete</h1>
+    <p class="subtitle">You are allergic to</p>
+    <div class="allergen-card">
+      <span class="allergen-icon" id="allergenIcon">⚠️</span>
+      <div class="allergen-name" id="allergen">—</div>
+      <div class="severity">
+        Severity:
+        <span class="severity-dots" id="sevDots"></span>
+      </div>
+    </div>
+    <div class="result-actions">
+      <button class="btn-ghost" onclick="showTreatment()">Learn more</button>
+      <button class="btn-ghost" onclick="restart()">Try again</button>
+    </div>
+  </div>
+
+</div>
+
+<canvas id="confetti-canvas"></canvas>
+
+<script>
+  const allergens = [
+    { name: "Pollen", icon: "🌼" }, { name: "Dust mites", icon: "🛏️" },
+    { name: "Peanuts", icon: "🥜" }, { name: "Shellfish", icon: "🦐" },
+    { name: "Cat dander", icon: "🐈" }, { name: "Dog dander", icon: "🐕" },
+    { name: "Mold", icon: "🍄" }, { name: "Bee stings", icon: "🐝" },
+    { name: "Latex", icon: "🧤" }, { name: "Gluten", icon: "🌾" },
+    { name: "Dairy", icon: "🥛" }, { name: "Eggs", icon: "🥚" },
+    { name: "Soy", icon: "🫘" }, { name: "Tree nuts", icon: "🌰" },
+    { name: "Strawberries", icon: "🍓" }, { name: "Wasp venom", icon: "🪰" },
+    { name: "Sesame", icon: "🫓" }, { name: "Wheat", icon: "🌾" },
+    { name: "Fish", icon: "🐟" }, { name: "Ragweed", icon: "🌿" },
+    { name: "Grass pollen", icon: "🌱" }, { name: "Penicillin", icon: "💊" },
+    { name: "Nickel", icon: "🔩" }, { name: "Fragrance", icon: "🌸" },
+    { name: "Cockroach allergen", icon: "🪳" }, { name: "Horse dander", icon: "🐎" },
+    { name: "Kiwi", icon: "🥝" }, { name: "Celery", icon: "🥬" },
+    { name: "Mustard", icon: "🌭" }, { name: "Sulfites", icon: "🍷" }
+  ];
+  const statusMessages = [
+    "Initializing scanner...", "Analyzing skin surface...", "Detecting antibodies...",
+    "Cross-referencing database...", "Matching allergen profile...", "Finalizing diagnosis..."
+  ];
+
+  function show(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+  }
+  function goScan() {
+    const name = document.getElementById('name').value.trim();
+    const age = document.getElementById('age').value;
+    if (!name) { shakeEl(document.getElementById('name')); return; }
+    if (!age) { shakeEl(document.getElementById('age')); return; }
+    document.getElementById('greeting').textContent = `Ready, ${name}. Place your finger on the sensor.`;
+    show('screen-scan');
+  }
+  function shakeEl(el) {
+    el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake');
+    el.style.borderColor = '#f87171';
+    setTimeout(() => { el.style.borderColor = ''; }, 1000);
+  }
+
+  let audioCtx;
+  function beep(freq, dur = 0.08, type = 'sine', vol = 0.08) {
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type; osc.frequency.value = freq;
+      gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(); osc.stop(audioCtx.currentTime + dur);
+    } catch(e) {}
+  }
+
+  let scanning = false;
+  const fpw = document.getElementById('fpw');
+  const fp = document.getElementById('fp');
+
+  fp.addEventListener('click', (e) => {
+    if (scanning) return;
+    const rect = fp.getBoundingClientRect();
+    const ripple = document.createElement('span');
+    ripple.className = 'ripple';
+    const size = 60;
+    ripple.style.width = ripple.style.height = size + 'px';
+    ripple.style.left = (e.clientX - rect.left - size/2) + 'px';
+    ripple.style.top = (e.clientY - rect.top - size/2) + 'px';
+    fp.appendChild(ripple);
+    setTimeout(() => ripple.remove(), 800);
+    if (navigator.vibrate) navigator.vibrate(20);
+    beep(440, 0.06);
+    startScan();
+  });
+
+  function startScan() {
+    scanning = true;
+    fpw.classList.add('scanning');
+    const progEl = document.getElementById('progress');
+    const fillEl = document.getElementById('progFill');
+    const statusEl = document.getElementById('statusMsg');
+    let p = 0, msgIdx = 0;
+    statusEl.textContent = statusMessages[0];
+
+    const iv = setInterval(() => {
+      p += Math.floor(Math.random() * 7) + 3;
+      if (p >= 100) {
+        p = 100;
+        progEl.textContent = '100%';
+        fillEl.style.width = '100%';
+        clearInterval(iv);
+        beep(880, 0.15);
+        setTimeout(() => beep(1200, 0.2), 120);
+        setTimeout(() => {
+          const pick = allergens[Math.floor(Math.random() * allergens.length)];
+          document.getElementById('allergen').textContent = pick.name;
+          document.getElementById('allergenIcon').textContent = pick.icon;
+          renderSeverity();
+          show('screen-result');
+          fpw.classList.remove('scanning');
+          scanning = false;
+          launchConfetti();
+          if (navigator.vibrate) navigator.vibrate([30, 50, 30]);
+        }, 500);
+      } else {
+        progEl.textContent = p + '%';
+        fillEl.style.width = p + '%';
+        const newIdx = Math.min(statusMessages.length - 1, Math.floor(p / (100 / statusMessages.length)));
+        if (newIdx !== msgIdx) {
+          msgIdx = newIdx;
+          statusEl.style.opacity = '0';
+          setTimeout(() => { statusEl.textContent = statusMessages[msgIdx]; statusEl.style.opacity = '1'; }, 150);
+          beep(660 + msgIdx * 40, 0.04, 'sine', 0.05);
+        }
+      }
+    }, 110);
+  }
+
+  function renderSeverity() {
+    const n = Math.floor(Math.random() * 3) + 2;
+    const host = document.getElementById('sevDots');
+    host.innerHTML = '';
+    for (let i = 0; i < 5; i++) {
+      const d = document.createElement('span');
+      d.className = 'sev-dot' + (i < n ? ' on' : '');
+      host.appendChild(d);
+    }
+  }
+
+  function showTreatment() {
+    alert('This is a novelty test. For real allergy concerns, please consult a licensed allergist.');
+  }
+  function restart() {
+    document.getElementById('progress').textContent = '0%';
+    document.getElementById('progFill').style.width = '0%';
+    document.getElementById('statusMsg').textContent = 'Awaiting input...';
+    show('screen-form');
+  }
+
+  const bgCanvas = document.getElementById('bg-particles');
+  const bgCtx = bgCanvas.getContext('2d');
+  let bgParticles = [];
+  function resizeBg() { bgCanvas.width = window.innerWidth; bgCanvas.height = window.innerHeight; }
+  resizeBg();
+  window.addEventListener('resize', resizeBg);
+
+  function initBgParticles() {
+    bgParticles = [];
+    const count = Math.min(55, Math.floor(window.innerWidth / 28));
+    for (let i = 0; i < count; i++) {
+      bgParticles.push({
+        x: Math.random() * bgCanvas.width,
+        y: Math.random() * bgCanvas.height,
+        r: Math.random() * 2 + 0.5,
+        vx: (Math.random() - 0.5) * 0.3,
+        vy: (Math.random() - 0.5) * 0.3,
+        a: Math.random() * 0.5 + 0.2
+      });
+    }
+  }
+  initBgParticles();
+
+  const pRGB = getComputedStyle(document.documentElement).getPropertyValue('--particle-rgb').trim();
+  const lRGB = getComputedStyle(document.documentElement).getPropertyValue('--line-rgb').trim();
+
+  function animateBg() {
+    bgCtx.clearRect(0, 0, bgCanvas.width, bgCanvas.height);
+    for (const p of bgParticles) {
+      p.x += p.vx; p.y += p.vy;
+      if (p.x < 0) p.x = bgCanvas.width;
+      if (p.x > bgCanvas.width) p.x = 0;
+      if (p.y < 0) p.y = bgCanvas.height;
+      if (p.y > bgCanvas.height) p.y = 0;
+      bgCtx.beginPath();
+      bgCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      bgCtx.fillStyle = `rgba(${pRGB}, ${p.a})`;
+      bgCtx.fill();
+    }
+    for (let i = 0; i < bgParticles.length; i++) {
+      for (let j = i + 1; j < bgParticles.length; j++) {
+        const dx = bgParticles[i].x - bgParticles[j].x;
+        const dy = bgParticles[i].y - bgParticles[j].y;
+        const d = Math.sqrt(dx*dx + dy*dy);
+        if (d < 120) {
+          bgCtx.beginPath();
+          bgCtx.moveTo(bgParticles[i].x, bgParticles[i].y);
+          bgCtx.lineTo(bgParticles[j].x, bgParticles[j].y);
+          bgCtx.strokeStyle = `rgba(${lRGB}, ${0.15 * (1 - d/120)})`;
+          bgCtx.lineWidth = 0.5;
+          bgCtx.stroke();
+        }
+      }
+    }
+    requestAnimationFrame(animateBg);
+  }
+  animateBg();
+
+  const canvas = document.getElementById('confetti-canvas');
+  const ctx = canvas.getContext('2d');
+  let confettiPieces = [];
+  let confettiAnimId = null;
+  const confettiColors = ['#4ade80', '#22c55e', '#86efac', '#ffffff', '#bbf7d0', '#16a34a'];
+  function resizeCanvas() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  function launchConfetti() {
+    confettiPieces = [];
+    for (let i = 0; i < 180; i++) {
+      confettiPieces.push({
+        x: canvas.width / 2 + (Math.random() - 0.5) * 100,
+        y: canvas.height / 2,
+        w: 6 + Math.random() * 6,
+        h: 10 + Math.random() * 8,
+        color: confettiColors[Math.floor(Math.random() * confettiColors.length)],
+        vx: (Math.random() - 0.5) * 16,
+        vy: -Math.random() * 14 - 4,
+        rot: Math.random() * Math.PI * 2,
+        vr: (Math.random() - 0.5) * 0.3,
+        shape: Math.random() > 0.5 ? 'rect' : 'circle'
+      });
+    }
+    if (confettiAnimId) cancelAnimationFrame(confettiAnimId);
+    animateConfetti();
+  }
+  function animateConfetti() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    let alive = false;
+    for (const p of confettiPieces) {
+      p.x += p.vx; p.y += p.vy;
+      p.vy += 0.35; p.vx *= 0.99; p.rot += p.vr;
+      if (p.y < canvas.height + 60) alive = true;
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.fillStyle = p.color;
+      if (p.shape === 'rect') ctx.fillRect(-p.w/2, -p.h/2, p.w, p.h);
+      else { ctx.beginPath(); ctx.arc(0, 0, p.w/2, 0, Math.PI * 2); ctx.fill(); }
+      ctx.restore();
+    }
+    if (alive) confettiAnimId = requestAnimationFrame(animateConfetti);
+    else { ctx.clearRect(0,0,canvas.width,canvas.height); confettiAnimId = null; }
+  }
+</script>
+</body>
+</html>
